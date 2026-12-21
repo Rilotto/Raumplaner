@@ -108,6 +108,7 @@ body.measuring #toolhint{display:block}
 .wall{fill:none;stroke:var(--wall);stroke-width:12;stroke-linejoin:miter}
 .floor{fill:var(--floor)}
 .gap{fill:var(--floor)}
+.frame{fill:var(--wall);opacity:.55}
 .dline{stroke:var(--wall);stroke-width:1.6;fill:none}
 .darc{stroke:var(--wall);stroke-width:1;fill:none;stroke-dasharray:4 3}
 .win{stroke:var(--wall);stroke-width:1.2}
@@ -181,7 +182,7 @@ function newRoom(name,w,l){
 }
 function defaultState(){
   const r=newRoom('Zimmer 1',400,350);
-  r.openings=[{id:uid(),type:'door',wall:3,off:30,w:85,hinge:'l',swing:'in'},{id:uid(),type:'window',wall:1,off:100,w:140}];
+  r.openings=[{id:uid(),type:'door',wall:3,off:30,w:95,frame:5,hinge:'l',swing:'in'},{id:uid(),type:'window',wall:1,off:100,w:140}];
   return {v:1,rooms:[r],activeRoom:r.id,settings:{grid:5,snap:true},
     library:[
       {id:uid(),name:'Bett',w:140,d:200,color:PALETTE[5],type:'Bett'},
@@ -285,12 +286,14 @@ function sat(A,B){for(const P of [A,B])for(let i=0;i<P.length;i++){const a=P[i],
 function opGeom(r,o){const W=walls(r)[o.wall];if(!W)return null;const n=inNormal(r,W),u={x:W.ux,y:W.uy};
   const A={x:W.a.x+u.x*o.off,y:W.a.y+u.y*o.off},B={x:W.a.x+u.x*(o.off+o.w),y:W.a.y+u.y*(o.off+o.w)};
   const g={W,n,u,A,B};
-  if(o.type==='door'){const H=o.hinge==='r'?B:A,O=o.hinge==='r'?A:B,sg=o.swing==='out'?-1:1;
-    const v1={x:n.x*sg,y:n.y*sg},v2={x:(O.x-H.x)/o.w,y:(O.y-H.y)/o.w};const arc=[];
-    for(let k=0;k<=12;k++){const t=k/12*Math.PI/2;arc.push({x:H.x+o.w*(v1.x*Math.cos(t)+v2.x*Math.sin(t)),y:H.y+o.w*(v1.y*Math.cos(t)+v2.y*Math.sin(t))})}
-    Object.assign(g,{H,O,L:arc[0],arc,sector:[H,...arc]})}
+  if(o.type==='door'){const f=doorFrame(o),lw=o.w-2*f,A2={x:A.x+u.x*f,y:A.y+u.y*f},B2={x:B.x-u.x*f,y:B.y-u.y*f};
+    const H=o.hinge==='r'?B2:A2,O=o.hinge==='r'?A2:B2,sg=o.swing==='out'?-1:1;
+    const v1={x:n.x*sg,y:n.y*sg},v2={x:(O.x-H.x)/lw,y:(O.y-H.y)/lw};const arc=[];
+    for(let k=0;k<=12;k++){const t=k/12*Math.PI/2;arc.push({x:H.x+lw*(v1.x*Math.cos(t)+v2.x*Math.sin(t)),y:H.y+lw*(v1.y*Math.cos(t)+v2.y*Math.sin(t))})}
+    Object.assign(g,{f,lw,A2,B2,H,O,L:arc[0],arc,sector:[H,...arc]})}
   return g}
 const TALL=['Schrank','Regal'];
+const doorFrame=o=>clamp(+o.frame||0,0,Math.max(0,o.w/2-10));
 function winZone(r,o,dep){const g=opGeom(r,o);if(!g)return null;return [g.A,g.B,{x:g.B.x+g.n.x*dep,y:g.B.y+g.n.y*dep},{x:g.A.x+g.n.x*dep,y:g.A.y+g.n.y*dep}]}
 function clampOpenings(r){const W=walls(r);r.openings=r.openings.filter(o=>W[o.wall]);for(const o of r.openings){const L=W[o.wall].len;o.w=clamp(o.w,10,L);o.off=clamp(o.off,0,L-o.w)}}
 function conflicts(){const r=room(),its=items(),out=new Map();const add=(id,m)=>{if(!out.has(id))out.set(id,[]);out.get(id).push(m)};
@@ -425,7 +428,8 @@ function sceneSvg(v,VW,VH,exp){
     h+=`<polygon class="gap" points="${[g.A,g.B,{x:g.B.x+no.x*t,y:g.B.y+no.y*t},{x:g.A.x+no.x*t,y:g.A.y+no.y*t}].map(p=>p.x+','+p.y).join(' ')}"/>`;
     if(o.type==='window'){for(const k of [0,.5,1]){const q=px(12)*k;h+=`<line class="win" vector-effect="non-scaling-stroke" x1="${g.A.x+no.x*q}" y1="${g.A.y+no.y*q}" x2="${g.B.x+no.x*q}" y2="${g.B.y+no.y*q}"/>`}
       h+=`<line class="win" vector-effect="non-scaling-stroke" x1="${g.A.x}" y1="${g.A.y}" x2="${g.A.x+no.x*px(12)}" y2="${g.A.y+no.y*px(12)}"/><line class="win" vector-effect="non-scaling-stroke" x1="${g.B.x}" y1="${g.B.y}" x2="${g.B.x+no.x*px(12)}" y2="${g.B.y+no.y*px(12)}"/>`}
-    else doorsSvg+=`<line class="dline" vector-effect="non-scaling-stroke" x1="${g.H.x}" y1="${g.H.y}" x2="${g.L.x}" y2="${g.L.y}"/><polyline class="darc" vector-effect="non-scaling-stroke" points="${g.arc.map(p=>p.x+','+p.y).join(' ')}"/>`;
+    else{if(g.f>0){const fr=(P,Q)=>`<polygon class="frame" points="${[P,Q,{x:Q.x+no.x*t,y:Q.y+no.y*t},{x:P.x+no.x*t,y:P.y+no.y*t}].map(p=>p.x+','+p.y).join(' ')}"/>`;h+=fr(g.A,g.A2)+fr(g.B2,g.B)}
+      doorsSvg+=`<line class="dline" vector-effect="non-scaling-stroke" x1="${g.H.x}" y1="${g.H.y}" x2="${g.L.x}" y2="${g.L.y}"/><polyline class="darc" vector-effect="non-scaling-stroke" points="${g.arc.map(p=>p.x+','+p.y).join(' ')}"/>`;}
     if(plan&&UI.sel?.kind==='op'&&UI.sel.id===o.id)h+=`<line class="opsel" vector-effect="non-scaling-stroke" x1="${g.A.x}" y1="${g.A.y}" x2="${g.B.x}" y2="${g.B.y}"/>`;
   }
   // items
@@ -523,7 +527,9 @@ function renderPanel(){const p=$('#panel'),r=room();let h='';
       <div class="row" style="margin-top:10px"><button class="btn danger" data-act="delVtx" ${r.pts.length<=3?'disabled':''}>Ecke entfernen</button></div>`}
     else if(s?.kind==='op'&&selOp()){const o=selOp(),d=o.type==='door';
       h=`<h2>${d?'Tür':'Fenster'}</h2><p class="hint">Ziehe ${d?'die Tür':'das Fenster'} entlang der Wand.</p>
-      <div class="grid2">${num('Breite','w',o.w,'op')}${num('Abstand Wandanfang','off',o.off,'op')}</div>
+      <div class="grid2">${num(d?'Breite inkl. Rahmen':'Breite','w',o.w,'op')}${num('Abstand Wandanfang','off',o.off,'op')}</div>
+      ${d?`<div class="grid2" style="margin-top:10px">${num('Rahmen je Seite','frame',+o.frame||0,'op')}<label class="f">Lichter Durchgang<input disabled value="${fmt(o.w-2*doorFrame(o))} cm"></label></div>
+      <p class="hint" style="margin-top:6px">Gemessen wird außen über den Rahmen. Türblatt und Schwenkbereich ergeben sich aus dem Durchgang.</p>`:''}
       ${d?`<h3>Anschlag</h3><div class="seg"><button data-act="hinge" data-v="l" aria-pressed="${o.hinge!=='r'}">Links</button><button data-act="hinge" data-v="r" aria-pressed="${o.hinge==='r'}">Rechts</button></div>
       <h3>Öffnet nach</h3><div class="seg"><button data-act="swing" data-v="in" aria-pressed="${o.swing!=='out'}">Innen</button><button data-act="swing" data-v="out" aria-pressed="${o.swing==='out'}">Außen</button></div>`:''}
       <div class="row" style="margin-top:16px"><button class="btn danger" data-act="delOp">Entfernen</button></div>`}
@@ -540,7 +546,7 @@ function applyField(el,final){const f=el.dataset.f,sc=el.dataset.scope,r=room();
   else if(sc==='room'){r.name=v;renderRoomSel()}
   else if(sc==='wall'){if(!final)return;setWallLength(r,UI.sel.i,Math.max(1,v))}
   else if(sc==='vtx'){r.pts[UI.sel.i][f]=v;clampOpenings(r)}
-  else if(sc==='op'){const o=selOp();if(!o)return;o[f]=v;if(final)clampOpenings(r)}
+  else if(sc==='op'){const o=selOp();if(!o)return;o[f]=f==='frame'?Math.max(0,v):v;if(final){clampOpenings(r);if(o.type==='door'&&(f==='w'||f==='frame')){render();commit();refreshWarn();return}}}
   render();if(final){commit();if(sc==='item'&&(f==='w'||f==='d'||f==='rot'))refreshWarn()}}
 function markSw(c){document.querySelectorAll('#panel .sw[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c.toLowerCase()===c.toLowerCase()))}
 function refreshWarn(){const a=document.activeElement,id=a?.dataset?.f;renderPanel();if(id){const e=$(`#panel [data-f="${id}"]`);if(e&&e.type!=='color')e.focus()}}
@@ -562,8 +568,8 @@ function act(b){const a=b.dataset.act,r=room(),it=selItem();
     case 'libnew':libForm(null);break;
     case 'auto':autoArrange();break;
     case 'libedit':libForm(S.library.find(x=>x.id===b.dataset.id));break;
-    case 'addDoor':case 'addWin':{const W=walls(r)[UI.sel.i],d=a==='addDoor',w=Math.min(d?85:120,W.len);
-      const o={id:uid(),type:d?'door':'window',wall:W.i,off:Math.max(0,(W.len-w)/2),w};if(d){o.hinge='l';o.swing='in'}r.openings.push(o);UI.sel={kind:'op',id:o.id};commit();renderPanel();render()}break;
+    case 'addDoor':case 'addWin':{const W=walls(r)[UI.sel.i],d=a==='addDoor',w=Math.min(d?95:120,W.len);
+      const o={id:uid(),type:d?'door':'window',wall:W.i,off:Math.max(0,(W.len-w)/2),w};if(d){o.hinge='l';o.swing='in';o.frame=5}r.openings.push(o);UI.sel={kind:'op',id:o.id};commit();renderPanel();render()}break;
     case 'insVtx':insertVertex(r,UI.sel.i);UI.sel={kind:'vtx',i:UI.sel.i+1};commit();renderPanel();render();break;
     case 'delVtx':deleteVertex(r,UI.sel.i);UI.sel=null;commit();renderPanel();render();break;
     case 'delOp':deleteSel();break;

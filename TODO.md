@@ -14,6 +14,7 @@ Keiner der Shops hat eine öffentliche Schnittstelle für Produktdaten. Deshalb 
 - [ ] Eher nicht: automatischer Import per Link – bräuchte einen eigenen Server, nutzt inoffizielle Schnittstellen und kann jederzeit kaputtgehen
 
 ## Erledigt
+- [x] Türrahmen: Breite inkl. Rahmen + Rahmen je Seite, Türblatt und Schwenkbereich aus dem lichten Durchgang
 - [x] Möbel fixieren; Heizkörper als eigene Art (bleibt beim Anordnen stehen, nichts Hohes davor)
 - [x] Größe durch Ziehen als Option in den Einstellungen (standardmäßig aus)
 - [x] Auto-Anordnung als neue Variante „Vorschlag“, mit „Anderen Vorschlag zeigen“

@@ -5,6 +5,13 @@
 - [ ] Am Tablet installieren und GitHub-Sync mit Token verbinden
 - [ ] Alte Maße aus der Claude-Version exportieren und hier importieren
 
+## Neues Design (Prototyp vom 21.12.2026, noch nicht online)
+Fahrplan und Auswertung: Doc „Raumplaner – Neues Design und Fahrplan“. Nach dem Okay zum Prototyp:
+- [ ] Phase 1 – Umstieg: neues Design in die echte App (Raumkarten, Blatt mit Reitern Raum/Einrichten/Ansicht, schwebende Aktionen, Katalog mit Suche und freiem Platz, Hinweisliste), Datenumwandlung, Sync und Teilen beibehalten
+- [ ] Phase 2 – Möbel und Aufmaß: Höhe und Abstand zum Boden, Fronten (Türen, Schiebetüren, Schubladen, Klappen) mit Prüfung, Wandansicht, „Wand für Wand“, Vorschlag mit Fronten
+- [ ] Phase 3 – Das ganze Haus: Etagenübersicht, Räume zusammenheften (Wanddicke wählbar), Räume drehen, Türen zwischen Räumen koppeln, Gesamtfläche, gemeinsames Datenformat mit dem Elektroplaner
+- [ ] Phase 4 – Komfort: Gruppen und Sets, Mehrfachauswahl mit Ausrichten, Laufweg-Prüfung, Küchenzeilen-Assistent, Shop-Links, PDF mit Maßketten
+
 ## Als Nächstes
 - [ ] Höhen für Möbel: Höhe und Montagehöhe (z. B. Hängeschrank), Überschneidung nur bei Überlappung in der Höhe, hängende Teile gestrichelt
 - [ ] Wandansicht: Wand antippen → Ansicht von vorne mit Möbeln, Fenstern und Türen in echter Höhe
@@ -15,6 +22,8 @@
 ## Ideen für später
 - [ ] Nischen auch in schrägen Wänden, Erker-Vorlagen (für andere Nutzer)
 - [ ] Dachschrägen (mit Höhen: passt der Schrank darunter?)
+- [ ] „Wand für Wand“ mit Winkeln und Diagonalmaß, Fotos und Notizen pro Wand
+- [ ] Varianten nebeneinander vergleichen, Nur-Lese-Link für die Familie
 - [ ] Verbindung zum Elektroplaner: Möbel als graue Unterlage dort, Schalter/Steckdosen/Licht hier nur zum Anschauen (eigenes Projekt)
 ### Möbel aus Shops (IKEA, XXXLutz, Poco …)
 Keiner der Shops hat eine öffentliche Schnittstelle für Produktdaten. Deshalb lieber Lösungen, die mit jedem Shop funktionieren:

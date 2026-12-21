@@ -283,28 +283,43 @@ function bbox(pts){let a={minX:Infinity,minY:Infinity,maxX:-Infinity,maxY:-Infin
 function sat(A,B){for(const P of [A,B])for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],nx=a.y-b.y,ny=b.x-a.x,l=Math.hypot(nx,ny)||1;
   let a0=Infinity,a1=-Infinity,b0=Infinity,b1=-Infinity;for(const p of A){const v=(p.x*nx+p.y*ny)/l;a0=Math.min(a0,v);a1=Math.max(a1,v)}
   for(const p of B){const v=(p.x*nx+p.y*ny)/l;b0=Math.min(b0,v);b1=Math.max(b1,v)}if(a1<=b0+0.5||b1<=a0+0.5)return false}return true}
+function swingArc(H,O,len,nrm){const v2={x:(O.x-H.x)/len,y:(O.y-H.y)/len},arc=[];
+  for(let k=0;k<=12;k++){const t=k/12*Math.PI/2;arc.push({x:H.x+len*(nrm.x*Math.cos(t)+v2.x*Math.sin(t)),y:H.y+len*(nrm.y*Math.cos(t)+v2.y*Math.sin(t))})}return arc}
 function opGeom(r,o){const W=walls(r)[o.wall];if(!W)return null;const n=inNormal(r,W),u={x:W.ux,y:W.uy};
   const A={x:W.a.x+u.x*o.off,y:W.a.y+u.y*o.off},B={x:W.a.x+u.x*(o.off+o.w),y:W.a.y+u.y*(o.off+o.w)};
-  const g={W,n,u,A,B};
-  if(o.type==='door'){const f=doorFrame(o),lw=o.w-2*f,A2={x:A.x+u.x*f,y:A.y+u.y*f},B2={x:B.x-u.x*f,y:B.y-u.y*f};
-    const H=o.hinge==='r'?B2:A2,O=o.hinge==='r'?A2:B2,sg=o.swing==='out'?-1:1;
-    const v1={x:n.x*sg,y:n.y*sg},v2={x:(O.x-H.x)/lw,y:(O.y-H.y)/lw};const arc=[];
-    for(let k=0;k<=12;k++){const t=k/12*Math.PI/2;arc.push({x:H.x+lw*(v1.x*Math.cos(t)+v2.x*Math.sin(t)),y:H.y+lw*(v1.y*Math.cos(t)+v2.y*Math.sin(t))})}
-    Object.assign(g,{f,lw,A2,B2,H,O,L:arc[0],arc,sector:[H,...arc]})}
+  const f=doorFrame(o),lw=o.w-2*f,A2={x:A.x+u.x*f,y:A.y+u.y*f},B2={x:B.x-u.x*f,y:B.y-u.y*f};
+  const g={W,n,u,A,B,f,lw,A2,B2};
+  if(o.type==='door'){const H=o.hinge==='r'?B2:A2,O=o.hinge==='r'?A2:B2,sg=o.swing==='out'?-1:1,arc=swingArc(H,O,lw,{x:n.x*sg,y:n.y*sg});
+    Object.assign(g,{H,O,L:arc[0],arc,sector:[H,...arc]})}
+  else{const S=sashes(o),sw=lw/S.length;
+    g.sash=S.map((sh,k)=>{const P={x:A2.x+u.x*sw*k,y:A2.y+u.y*sw*k},Q={x:A2.x+u.x*sw*(k+1),y:A2.y+u.y*sw*(k+1)},z={kind:sh.kind||'fix',P,Q,w:sw};
+      if(OPENABLE.includes(z.kind)){const H=sh.hinge==='r'?Q:P,O=sh.hinge==='r'?P:Q,arc=swingArc(H,O,sw,n);Object.assign(z,{H,L:arc[0],arc,sector:[H,...arc]})}
+      return z})}
   return g}
 const TALL=['Schrank','Regal'];
+const OPENABLE=['dreh','drehkipp'],SASH_KINDS=[['fix','Fest'],['dreh','Dreh'],['drehkipp','Drehkipp'],['schiebe','Schiebe']];
+const sashes=o=>Array.isArray(o.sashes)&&o.sashes.length?o.sashes:[{kind:'fix'}];
+const sillOf=o=>o.type==='window'?(o.sill??90):0,heightOf=o=>+o.h||(o.type==='door'?200:(sillOf(o)<30?210:120));
+const isFloor=o=>o.type==='window'&&sillOf(o)<30,opName=o=>o.type==='door'?'Tür':isFloor(o)?'Fenstertür':'Fenster';
+const roomH=r=>+r.height||250;
 const doorFrame=o=>clamp(+o.frame||0,0,Math.max(0,o.w/2-10));
 function winZone(r,o,dep){const g=opGeom(r,o);if(!g)return null;return [g.A,g.B,{x:g.B.x+g.n.x*dep,y:g.B.y+g.n.y*dep},{x:g.A.x+g.n.x*dep,y:g.A.y+g.n.y*dep}]}
 function clampOpenings(r){const W=walls(r);r.openings=r.openings.filter(o=>W[o.wall]);for(const o of r.openings){const L=W[o.wall].len;o.w=clamp(o.w,10,L);o.off=clamp(o.off,0,L-o.w)}}
 function conflicts(){const r=room(),its=items(),out=new Map();const add=(id,m)=>{if(!out.has(id))out.set(id,[]);out.get(id).push(m)};
   const polys=its.map(it=>corners(it));const doors=r.openings.filter(o=>o.type==='door').map(o=>opGeom(r,o)).filter(Boolean);
-  const wins=r.openings.filter(o=>o.type==='window').map(o=>winZone(r,o,20)).filter(Boolean);
+  const wins=r.openings.filter(o=>o.type==='window'&&!isFloor(o)).map(o=>winZone(r,o,20)).filter(Boolean);
+  const floorWins=r.openings.filter(o=>isFloor(o)).map(o=>winZone(r,o,20)).filter(Boolean);
+  const sashSec=r.openings.filter(o=>o.type==='window').flatMap(o=>{const g=opGeom(r,o);return g?g.sash.filter(z=>z.sector).map(z=>({P:z.sector,floor:isFloor(o)})):[]});
   const heats=its.filter(h=>h.type==='Heizkörper').flatMap(h=>[{id:h.id,P:zone(h,-h.w/2,h.d/2,h.w/2,h.d/2+30)},{id:h.id,P:zone(h,-h.w/2,-h.d/2-30,h.w/2,-h.d/2)}]);
   its.forEach((it,i)=>{
     if(corners(it,0.5).some(p=>!inside(p,r.pts))||r.pts.some(p=>inside(p,corners(it,0.5))))add(it.id,'Ragt über eine Wand');
     for(let j=0;j<its.length;j++)if(j!==i&&sat(polys[i],polys[j]))add(it.id,'Überschneidet sich mit „'+its[j].name+'“');
     if(doors.some(g=>sat(polys[i],g.sector)))add(it.id,'Steht im Schwenkbereich einer Tür');
-    if(TALL.includes(it.type)&&wins.some(z=>sat(polys[i],z)))add(it.id,'Steht vor einem Fenster');
+    const tall=TALL.includes(it.type),winOk=it.type==='Heizkörper';
+    const inFront=!winOk&&tall&&wins.some(z=>sat(polys[i],z)),floorHit=!winOk&&floorWins.some(z=>sat(polys[i],z));
+    if(inFront)add(it.id,'Steht vor einem Fenster');
+    if(floorHit)add(it.id,'Steht vor einem bodentiefen Fenster');
+    if(!winOk&&!inFront&&!floorHit&&sashSec.some(z=>(z.floor||tall)&&sat(polys[i],z.P)))add(it.id,'Steht im Öffnungsbereich eines Fensterflügels');
     if(TALL.includes(it.type)&&heats.some(z=>z.id!==it.id&&sat(polys[i],z.P)))add(it.id,'Steht vor einem Heizkörper');
   });return out}
 function rayHit(o,d,segs,min=0.01){let best=Infinity;for(const [a,b] of segs){const ex=b.x-a.x,ey=b.y-a.y,den=d.x*ey-d.y*ex;if(Math.abs(den)<1e-9)continue;
@@ -326,6 +341,17 @@ function setWallLength(r,i,L){const W=walls(r)[i],d=L-W.len,e=0.01;if(Math.abs(d
   if(Math.abs(W.uy)<1e-6){const dir=Math.sign(W.ux),t=b.x;for(const p of r.pts)if(dir>0?p.x>=t-e:p.x<=t+e)p.x+=dir*d}
   else if(Math.abs(W.ux)<1e-6){const dir=Math.sign(W.uy),t=b.y;for(const p of r.pts)if(dir>0?p.y>=t-e:p.y<=t+e)p.y+=dir*d}
   else{b.x=W.a.x+W.ux*L;b.y=W.a.y+W.uy*L}clampOpenings(r)}
+function insertNiche(r,i,off,w,dep){const W=walls(r)[i];if(!W)return 'Wand nicht gefunden.';const L=W.len;
+  if(!(w>=10))return 'Die Nische muss mindestens 10 cm breit sein.';if(!(dep>=1))return 'Bitte eine Tiefe von mindestens 1 cm eingeben.';
+  if(!(off>=1&&off+w<=L-1))return `Die Nische passt nicht in die Wand (${fmt(L)} cm). Sie braucht links und rechts mindestens 1 cm Wand bis zur Ecke.`;
+  const n=inNormal(r,W),o={x:-n.x,y:-n.y},u={x:W.ux,y:W.uy},a=W.a;
+  const P1={x:a.x+u.x*off,y:a.y+u.y*off},P4={x:a.x+u.x*(off+w),y:a.y+u.y*(off+w)};
+  const P2={x:P1.x+o.x*dep,y:P1.y+o.y*dep},P3={x:P4.x+o.x*dep,y:P4.y+o.y*dep};
+  for(const op of r.openings){if(op.wall>i){op.wall+=4;continue}if(op.wall!==i)continue;
+    if(op.off+op.w<=off+0.01)continue;
+    if(op.off>=off+w-0.01){op.wall=i+4;op.off-=off+w;continue}
+    op.wall=i+2;if(op.w>w)op.w=w;op.off=clamp(op.off-off,0,w-op.w)}
+  r.pts.splice(i+1,0,P1,P2,P3,P4);clampOpenings(r);return true}
 function insertVertex(r,i){const W=walls(r)[i],h=W.len/2;r.pts.splice(i+1,0,{x:(W.a.x+W.b.x)/2,y:(W.a.y+W.b.y)/2});
   for(const o of r.openings){if(o.wall>i)o.wall++;else if(o.wall===i&&o.off>=h){o.wall=i+1;o.off-=h}}clampOpenings(r)}
 function deleteVertex(r,k){const n=r.pts.length;if(n<=3)return;const W=walls(r),prev=(k-1+n)%n;
@@ -356,6 +382,8 @@ function arrange(seed){
   const winC=r.openings.filter(o=>o.type==='window').map(o=>opGeom(r,o)).filter(Boolean).map(g=>({x:(g.A.x+g.B.x)/2,y:(g.A.y+g.B.y)/2}));
   const doorC=doors.map(g=>({x:(g.A.x+g.B.x)/2,y:(g.A.y+g.B.y)/2}));
   const bodies=[],reserved=[...doors.map(g=>g.sector),...doors.map(g=>[g.A,g.B,{x:g.B.x+g.n.x*100,y:g.B.y+g.n.y*100},{x:g.A.x+g.n.x*100,y:g.A.y+g.n.y*100}])];
+  for(const o of r.openings.filter(o=>o.type==='window')){const g=opGeom(r,o);if(!g)continue;const secs=g.sash.filter(z=>z.sector).map(z=>z.sector);
+    if(isFloor(o))reserved.push(winZone(r,o,60),...secs);else winsZ.push(...secs)}
   const placed=[],failed=[];const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),near=(p,L)=>L.length?Math.min(...L.map(q=>dist(p,q))):0;
   const hits=(P,L)=>L.some(Q=>sat(P,Q));
   function deadPenalty(c){const g=sideGaps(c,bodies,r);let p=0;for(const k of ['l','r','b'])if(isFinite(g[k])&&g[k]>3&&g[k]<45)p+=40;return {p,g}}
@@ -425,11 +453,21 @@ function sceneSvg(v,VW,VH,exp){
   // openings
   let doorsSvg='';
   for(const o of r.openings){const g=opGeom(r,o);if(!g)continue;const no={x:-g.n.x,y:-g.n.y},t=px(13);
-    h+=`<polygon class="gap" points="${[g.A,g.B,{x:g.B.x+no.x*t,y:g.B.y+no.y*t},{x:g.A.x+no.x*t,y:g.A.y+no.y*t}].map(p=>p.x+','+p.y).join(' ')}"/>`;
-    if(o.type==='window'){for(const k of [0,.5,1]){const q=px(12)*k;h+=`<line class="win" vector-effect="non-scaling-stroke" x1="${g.A.x+no.x*q}" y1="${g.A.y+no.y*q}" x2="${g.B.x+no.x*q}" y2="${g.B.y+no.y*q}"/>`}
-      h+=`<line class="win" vector-effect="non-scaling-stroke" x1="${g.A.x}" y1="${g.A.y}" x2="${g.A.x+no.x*px(12)}" y2="${g.A.y+no.y*px(12)}"/><line class="win" vector-effect="non-scaling-stroke" x1="${g.B.x}" y1="${g.B.y}" x2="${g.B.x+no.x*px(12)}" y2="${g.B.y+no.y*px(12)}"/>`}
-    else{if(g.f>0){const fr=(P,Q)=>`<polygon class="frame" points="${[P,Q,{x:Q.x+no.x*t,y:Q.y+no.y*t},{x:P.x+no.x*t,y:P.y+no.y*t}].map(p=>p.x+','+p.y).join(' ')}"/>`;h+=fr(g.A,g.A2)+fr(g.B2,g.B)}
-      doorsSvg+=`<line class="dline" vector-effect="non-scaling-stroke" x1="${g.H.x}" y1="${g.H.y}" x2="${g.L.x}" y2="${g.L.y}"/><polyline class="darc" vector-effect="non-scaling-stroke" points="${g.arc.map(p=>p.x+','+p.y).join(' ')}"/>`;}
+    const pts=L=>L.map(p=>p.x+','+p.y).join(' '),off=(p,d)=>({x:p.x+no.x*d,y:p.y+no.y*d});
+    const fr=(P,Q)=>`<polygon class="frame" points="${pts([P,Q,off(Q,t),off(P,t)])}"/>`;
+    const ln=(c,P,Q)=>`<line class="${c}" vector-effect="non-scaling-stroke" x1="${P.x}" y1="${P.y}" x2="${Q.x}" y2="${Q.y}"/>`;
+    h+=`<polygon class="gap" points="${pts([g.A,g.B,off(g.B,t),off(g.A,t)])}"/>`;
+    if(g.f>0)h+=fr(g.A,g.A2)+fr(g.B2,g.B);
+    if(o.type==='window'){const q=px(12);
+      for(const k of [0,.5,1])h+=ln('win',off(g.A2,q*k),off(g.B2,q*k));
+      h+=ln('win',g.A2,off(g.A2,q))+ln('win',g.B2,off(g.B2,q));
+      g.sash.forEach((z,k)=>{if(k)h+=ln('win',z.P,off(z.P,q));
+        if(z.sector)doorsSvg+=ln('dline',z.H,z.L)+`<polyline class="darc" vector-effect="non-scaling-stroke" points="${pts(z.arc)}"/>`;
+        else if(z.kind==='schiebe'){const m=px(7),S={x:z.P.x+g.u.x*z.w*.2+g.n.x*m,y:z.P.y+g.u.y*z.w*.2+g.n.y*m},E={x:z.Q.x-g.u.x*z.w*.2+g.n.x*m,y:z.Q.y-g.u.y*z.w*.2+g.n.y*m},c=px(5);
+          doorsSvg+=ln('dline',S,E)+ln('dline',E,{x:E.x-g.u.x*c+g.n.x*c,y:E.y-g.u.y*c+g.n.y*c})+ln('dline',E,{x:E.x-g.u.x*c-g.n.x*c,y:E.y-g.u.y*c-g.n.y*c})}});
+      if(o.w*s>46){const m={x:(g.A.x+g.B.x)/2+g.n.x*px(12),y:(g.A.y+g.B.y)/2+g.n.y*px(12)};let a=Math.atan2(g.u.y,g.u.x)*180/Math.PI;if(a>90)a-=180;if(a<-90)a+=180;
+        doorsSvg+=`<text class="wl" font-size="${px(11)}" text-anchor="middle" dominant-baseline="middle" transform="translate(${m.x} ${m.y}) rotate(${a})">${isFloor(o)?'bodentief':'BRH '+fmt(sillOf(o))}</text>`}}
+    else doorsSvg+=ln('dline',g.H,g.L)+`<polyline class="darc" vector-effect="non-scaling-stroke" points="${pts(g.arc)}"/>`;
     if(plan&&UI.sel?.kind==='op'&&UI.sel.id===o.id)h+=`<line class="opsel" vector-effect="non-scaling-stroke" x1="${g.A.x}" y1="${g.A.y}" x2="${g.B.x}" y2="${g.B.y}"/>`;
   }
   // items
@@ -521,20 +559,26 @@ function renderPanel(){const p=$('#panel'),r=room();let h='';
   else{const s=UI.sel,W=walls(r);
     if(s?.kind==='wall'&&W[s.i]){h=`<h2>Wand ${s.i+1}</h2><p class="hint">Ziehe die Wand, um sie parallel zu verschieben.</p>
       <div class="row">${num('Länge','len',W[s.i].len,'wall')}</div>
-      <div class="stack"><button class="btn" data-act="addDoor">Tür einsetzen</button><button class="btn" data-act="addWin">Fenster einsetzen</button><button class="btn" data-act="insVtx">Ecke in der Mitte einfügen</button></div>`}
+      <div class="stack"><button class="btn" data-act="addDoor">Tür einsetzen</button><button class="btn" data-act="addWin">Fenster einsetzen</button><button class="btn" data-act="addFWin">Fenstertür einsetzen</button><button class="btn" data-act="niche">Nische einsetzen</button><button class="btn" data-act="insVtx">Ecke in der Mitte einfügen</button></div>`}
     else if(s?.kind==='vtx'&&r.pts[s.i]){const q=r.pts[s.i];h=`<h2>Ecke ${s.i+1}</h2><p class="hint">Ziehe die Ecke frei. Sie rastet an Raster und Nachbarecken ein.</p>
       <div class="grid2">${num('X','x',q.x,'vtx')}${num('Y','y',q.y,'vtx')}</div>
       <div class="row" style="margin-top:10px"><button class="btn danger" data-act="delVtx" ${r.pts.length<=3?'disabled':''}>Ecke entfernen</button></div>`}
-    else if(s?.kind==='op'&&selOp()){const o=selOp(),d=o.type==='door';
-      h=`<h2>${d?'Tür':'Fenster'}</h2><p class="hint">Ziehe ${d?'die Tür':'das Fenster'} entlang der Wand.</p>
-      <div class="grid2">${num(d?'Breite inkl. Rahmen':'Breite','w',o.w,'op')}${num('Abstand Wandanfang','off',o.off,'op')}</div>
-      ${d?`<div class="grid2" style="margin-top:10px">${num('Rahmen je Seite','frame',+o.frame||0,'op')}<label class="f">Lichter Durchgang<input disabled value="${fmt(o.w-2*doorFrame(o))} cm"></label></div>
-      <p class="hint" style="margin-top:6px">Gemessen wird außen über den Rahmen. Türblatt und Schwenkbereich ergeben sich aus dem Durchgang.</p>`:''}
+    else if(s?.kind==='op'&&selOp()){const o=selOp(),d=o.type==='door',S=sashes(o),top=sillOf(o)+heightOf(o),nm=opName(o);
+      h=`<h2>${nm}</h2><p class="hint">Ziehe ${d?'die Tür':'das '+nm} entlang der Wand. Gemessen wird außen über den Rahmen.</p>
+      ${top>roomH(r)?`<div class="warnbox">Oberkante ${fmt(top)} cm liegt über der Raumhöhe (${fmt(roomH(r))} cm).</div>`:''}
+      <div class="grid2">${num('Breite inkl. Rahmen','w',o.w,'op')}${num('Abstand Wandanfang','off',o.off,'op')}</div>
+      <div class="grid2" style="margin-top:10px">${num('Rahmen je Seite','frame',+o.frame||0,'op')}<label class="f">${d?'Lichter Durchgang':'Lichtes Maß'}<input disabled value="${fmt(o.w-2*doorFrame(o))} cm"></label></div>
+      <div class="grid2" style="margin-top:10px">${num('Höhe','h',heightOf(o),'op')}${d?'':num('Brüstungshöhe','sill',sillOf(o),'op')}</div>
       ${d?`<h3>Anschlag</h3><div class="seg"><button data-act="hinge" data-v="l" aria-pressed="${o.hinge!=='r'}">Links</button><button data-act="hinge" data-v="r" aria-pressed="${o.hinge==='r'}">Rechts</button></div>
-      <h3>Öffnet nach</h3><div class="seg"><button data-act="swing" data-v="in" aria-pressed="${o.swing!=='out'}">Innen</button><button data-act="swing" data-v="out" aria-pressed="${o.swing==='out'}">Außen</button></div>`:''}
-      <div class="row" style="margin-top:16px"><button class="btn danger" data-act="delOp">Entfernen</button></div>`}
-    else{h=`<h2>Grundriss</h2><p class="hint">Ecken und Wände ziehen, um die Form anzupassen. Wand antippen, um die Länge einzugeben oder Türen, Fenster und neue Ecken einzusetzen.</p>
-      <div class="row"><label class="f">Raumname<input data-f="name" data-scope="room" value="${esc(r.name)}"></label></div>
+      <h3>Öffnet nach</h3><div class="seg"><button data-act="swing" data-v="in" aria-pressed="${o.swing!=='out'}">Innen</button><button data-act="swing" data-v="out" aria-pressed="${o.swing==='out'}">Außen</button></div>`
+      :`<p class="hint" style="margin-top:6px">Brüstungshöhe 0 = bodentief (Fenstertür).</p>
+      <h3>Flügel</h3><div class="seg">${[1,2,3].map(n=>`<button data-act="nsash" data-v="${n}" aria-pressed="${S.length===n}">${n}</button>`).join('')}</div>
+      ${S.map((z,k)=>`<h3>${S.length>1?'Flügel '+(k+1):'Öffnungsart'}</h3><div class="row" style="flex-wrap:wrap"><div class="seg">${SASH_KINDS.map(([v,l])=>`<button data-act="skind" data-k="${k}" data-v="${v}" aria-pressed="${(z.kind||'fix')===v}">${l}</button>`).join('')}</div>
+        ${OPENABLE.includes(z.kind)?`<div class="seg"><button data-act="shinge" data-k="${k}" data-v="l" aria-pressed="${z.hinge!=='r'}">Anschlag links</button><button data-act="shinge" data-k="${k}" data-v="r" aria-pressed="${z.hinge==='r'}">rechts</button></div>`:''}</div>`).join('')}`}
+      <div class="stack" style="margin-top:16px"><button class="btn" data-act="nicheOp">In Nische setzen</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn danger" data-act="delOp">Entfernen</button></div>`}
+    else{h=`<h2>Grundriss</h2><p class="hint">Ecken und Wände ziehen, um die Form anzupassen. Wand antippen, um die Länge einzugeben oder Türen, Fenster, Nischen und neue Ecken einzusetzen.</p>
+      <div class="grid2"><label class="f">Raumname<input data-f="name" data-scope="room" value="${esc(r.name)}"></label>${num('Raumhöhe','height',roomH(r),'room')}</div>
       <h3>Neu anlegen aus Maßen</h3><div class="grid2"><label class="f unit" data-u="cm">Breite<input type="number" id="nw" value="400"></label><label class="f unit" data-u="cm">Länge<input type="number" id="nl" value="350"></label></div>
       <div class="row" style="margin-top:10px"><button class="btn" data-act="shape" data-v="rect">Rechteck</button><button class="btn" data-act="shape" data-v="L">L-Form</button></div>`}}
   p.innerHTML=h}
@@ -543,10 +587,10 @@ function applyField(el,final){const f=el.dataset.f,sc=el.dataset.scope,r=room();
   if(sc==='item'){const it=selItem();if(!it)return;if(f==='rot')v=((v%360)+360)%360;if(f==='w'||f==='d')v=Math.max(1,v);it[f]=v;if(f==='color')markSw(v)}
   else if(sc==='gap'){if(!final)return;const it=selItem();if(!it)return;const cur=gaps(it)[f].t;if(cur===null)return;const dv=cur-Math.max(0,v);
     if(f==='gl')it.x-=dv;else if(f==='gr')it.x+=dv;else if(f==='gt')it.y-=dv;else it.y+=dv;render();commit();refreshWarn();return}
-  else if(sc==='room'){r.name=v;renderRoomSel()}
+  else if(sc==='room'){if(f==='height'){if(!final)return;r.height=clamp(v,100,1000)}else{r.name=v;renderRoomSel()}}
   else if(sc==='wall'){if(!final)return;setWallLength(r,UI.sel.i,Math.max(1,v))}
   else if(sc==='vtx'){r.pts[UI.sel.i][f]=v;clampOpenings(r)}
-  else if(sc==='op'){const o=selOp();if(!o)return;o[f]=f==='frame'?Math.max(0,v):v;if(final){clampOpenings(r);if(o.type==='door'&&(f==='w'||f==='frame')){render();commit();refreshWarn();return}}}
+  else if(sc==='op'){const o=selOp();if(!o)return;o[f]=['frame','sill','h'].includes(f)?Math.max(0,v):v;if(final){clampOpenings(r);if(['w','frame','sill','h'].includes(f)){render();commit();refreshWarn();return}}}
   render();if(final){commit();if(sc==='item'&&(f==='w'||f==='d'||f==='rot'))refreshWarn()}}
 function markSw(c){document.querySelectorAll('#panel .sw[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c.toLowerCase()===c.toLowerCase()))}
 function refreshWarn(){const a=document.activeElement,id=a?.dataset?.f;renderPanel();if(id){const e=$(`#panel [data-f="${id}"]`);if(e&&e.type!=='color')e.focus()}}
@@ -568,8 +612,17 @@ function act(b){const a=b.dataset.act,r=room(),it=selItem();
     case 'libnew':libForm(null);break;
     case 'auto':autoArrange();break;
     case 'libedit':libForm(S.library.find(x=>x.id===b.dataset.id));break;
-    case 'addDoor':case 'addWin':{const W=walls(r)[UI.sel.i],d=a==='addDoor',w=Math.min(d?95:120,W.len);
-      const o={id:uid(),type:d?'door':'window',wall:W.i,off:Math.max(0,(W.len-w)/2),w};if(d){o.hinge='l';o.swing='in';o.frame=5}r.openings.push(o);UI.sel={kind:'op',id:o.id};commit();renderPanel();render()}break;
+    case 'addDoor':case 'addWin':case 'addFWin':{const W=walls(r)[UI.sel.i],d=a==='addDoor',fw=a==='addFWin',w=Math.min(d?95:fw?100:120,W.len);
+      const o={id:uid(),type:d?'door':'window',wall:W.i,off:Math.max(0,(W.len-w)/2),w,frame:5};
+      if(d)Object.assign(o,{hinge:'l',swing:'in',h:200});else Object.assign(o,{sill:fw?0:90,h:fw?210:135,sashes:[{kind:'drehkipp',hinge:'l'}]});
+      r.openings.push(o);UI.sel={kind:'op',id:o.id};commit();renderPanel();render()}break;
+    case 'nsash':{const o=selOp();if(o){const n=+b.dataset.v,cur=sashes(o).map(z=>({...z}));
+      o.sashes=n===cur.length?cur:n===2&&cur.length===1?[{kind:cur[0].kind,hinge:'l'},{kind:OPENABLE.includes(cur[0].kind)?'dreh':cur[0].kind,hinge:'r'}]:Array.from({length:n},(_,k)=>cur[k]?cur[k]:{...cur.at(-1)});
+      commit();renderPanel();render()}}break;
+    case 'skind':case 'shinge':{const o=selOp();if(o){o.sashes=sashes(o).map(z=>({...z}));const z=o.sashes[+b.dataset.k];if(z){if(a==='skind'){z.kind=b.dataset.v;if(OPENABLE.includes(z.kind)&&!z.hinge)z.hinge='l'}else z.hinge=b.dataset.v}
+      commit();renderPanel();render()}}break;
+    case 'niche':nicheForm(UI.sel.i);break;
+    case 'nicheOp':{const o=selOp();if(o)nicheOpForm(o)}break;
     case 'insVtx':insertVertex(r,UI.sel.i);UI.sel={kind:'vtx',i:UI.sel.i+1};commit();renderPanel();render();break;
     case 'delVtx':deleteVertex(r,UI.sel.i);UI.sel=null;commit();renderPanel();render();break;
     case 'delOp':deleteSel();break;
@@ -590,6 +643,18 @@ function modal(html,onOk,okLabel='Speichern',danger=false){const m=$('#modal');
   m.classList.add('open');const close=()=>{m.classList.remove('open');m.innerHTML=''};
   m.onclick=e=>{const b=e.target.closest('[data-m]');if(e.target===m||b?.dataset.m==='x')close();else if(b?.dataset.m==='ok'){if(onOk(m)!==false)close()}};
   const f=m.querySelector('input:not([type=color])');if(f)setTimeout(()=>f.focus(),30);return {el:m,close}}
+const numIn=(m,n)=>parseFloat(String(m.querySelector(`[name=${n}]`).value).replace(',','.'));
+function nicheForm(i){const r=room(),W=walls(r)[i];if(!W)return;const L=W.len,dw=Math.max(10,Math.min(120,L-20));
+  modal(`<h2>Nische in Wand ${i+1}</h2><p class="hint">Die Nische geht nach außen in die Wand. Türen und Fenster in diesem Bereich wandern an die Rückwand der Nische.</p>
+    <div class="grid2"><label class="f unit" data-u="cm">Breite<input type="number" inputmode="decimal" name="w" value="${fmt(dw)}"></label><label class="f unit" data-u="cm">Tiefe<input type="number" inputmode="decimal" name="d" value="25"></label></div>
+    <div class="row" style="margin-top:10px"><label class="f unit" data-u="cm">Abstand Wandanfang<input type="number" inputmode="decimal" name="o" value="${fmt((L-dw)/2)}"></label></div><p class="msg" id="nmsg"></p>`,m=>{
+    const res=insertNiche(r,i,numIn(m,'o'),numIn(m,'w'),numIn(m,'d'));if(res!==true){m.querySelector('#nmsg').textContent=res;return false}
+    UI.sel={kind:'wall',i:i+2};commit();renderPanel();render()},'Nische einsetzen')}
+function nicheOpForm(o){const r=room();
+  modal(`<h2>${opName(o)} in Nische setzen</h2><p class="hint">Die Nische wird so breit wie ${o.type==='door'?'die Tür':'das '+opName(o)} plus Rand und geht nach außen in die Wand.</p>
+    <div class="grid2"><label class="f unit" data-u="cm">Tiefe<input type="number" inputmode="decimal" name="d" value="25"></label><label class="f unit" data-u="cm">Rand je Seite<input type="number" inputmode="decimal" name="e" value="0"></label></div><p class="msg" id="nmsg"></p>`,m=>{
+    const e=Math.max(0,numIn(m,'e')||0),res=insertNiche(r,o.wall,o.off-e,o.w+2*e,numIn(m,'d'));if(res!==true){m.querySelector('#nmsg').textContent=res;return false}
+    UI.sel={kind:'op',id:o.id};commit();renderPanel();render()},'Nische einsetzen')}
 function confirmBox(text,label,fn){modal(`<h2>${esc(text)}</h2><p class="hint">Mit Rückgängig lässt sich das wiederherstellen.</p>`,()=>{fn()},label,true)}
 function libForm(l){const e=l||{name:'',w:100,d:60,color:PALETTE[(S.library.length)%PALETTE.length],type:'Sonstiges'};let color=e.color;
   const {el}=modal(`<h2>${l?'Möbel bearbeiten':'Neues Möbel'}</h2>
@@ -643,7 +708,7 @@ function planSvg(){const r=room(),bb=bbox(r.pts),its=items(),bw=Math.max(bb.maxX
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>${exportCss()}</style>`+
     `<rect width="${W}" height="${H}" fill="${LIGHT.paper}"/>`+
     `<text x="${pad}" y="52" font-family="${F}" font-size="32" font-weight="600" fill="${LIGHT.ink}">${esc(r.name)}</text>`+
-    `<text x="${pad}" y="80" font-family="${F}" font-size="18" fill="${LIGHT.muted}">${esc(layout().name)}, ${num(a)} m²</text>`+
+    `<text x="${pad}" y="80" font-family="${F}" font-size="18" fill="${LIGHT.muted}">${esc(layout().name)}, ${num(a)} m², Raumhöhe ${(roomH(r)/100).toFixed(2).replace('.',',')} m</text>`+
     `<g transform="translate(${v.tx} ${v.ty}) scale(${v.s})">${sceneSvg(v,W,H,true)}</g>${leg}</svg>`;
   return {svg,W,H}}
 async function planPng(){const {svg,W,H}=planSvg(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),img=new Image();

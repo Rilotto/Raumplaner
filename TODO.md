@@ -5,7 +5,17 @@
 - [ ] Am Tablet installieren und GitHub-Sync mit Token verbinden
 - [ ] Alte Maße aus der Claude-Version exportieren und hier importieren
 
+## Als Nächstes
+- [ ] Höhen für Möbel: Höhe und Montagehöhe (z. B. Hängeschrank), Überschneidung nur bei Überlappung in der Höhe, hängende Teile gestrichelt
+- [ ] Wandansicht: Wand antippen → Ansicht von vorne mit Möbeln, Fenstern und Türen in echter Höhe
+- [ ] Möbel gruppieren und als Set in der Bibliothek speichern (z. B. Esstisch mit 6 Stühlen)
+- [ ] Mehrfachauswahl mit Ausrichten (bündig, gleiche Abstände)
+- [ ] Laufweg-Prüfung: Warnung bei Durchgängen unter z. B. 70 cm
+
 ## Ideen für später
+- [ ] Nischen auch in schrägen Wänden, Erker-Vorlagen (für andere Nutzer)
+- [ ] Dachschrägen (mit Höhen: passt der Schrank darunter?)
+- [ ] Verbindung zum Elektroplaner: Möbel als graue Unterlage dort, Schalter/Steckdosen/Licht hier nur zum Anschauen (eigenes Projekt)
 ### Möbel aus Shops (IKEA, XXXLutz, Poco …)
 Keiner der Shops hat eine öffentliche Schnittstelle für Produktdaten. Deshalb lieber Lösungen, die mit jedem Shop funktionieren:
 - [ ] Produktlink am Möbel speichern, Antippen öffnet die Shopseite
@@ -14,6 +24,9 @@ Keiner der Shops hat eine öffentliche Schnittstelle für Produktdaten. Deshalb 
 - [ ] Eher nicht: automatischer Import per Link – bräuchte einen eigenen Server, nutzt inoffizielle Schnittstellen und kann jederzeit kaputtgehen
 
 ## Erledigt
+- [x] Fenster und Fenstertüren: Brüstungshöhe (0 = bodentief), Höhe, Rahmen, 1–3 Flügel (fest, Dreh, Drehkipp, Schiebe) mit Anschlag; Warnungen für bodentiefe Fenster und Flügel-Öffnungsbereiche
+- [x] Nischen in geraden Wänden: per Wand oder „In Nische setzen“ an Fenster/Tür
+- [x] Raumhöhe pro Raum, Hinweis wenn Fenster/Tür höher als der Raum
 - [x] Türrahmen: Breite inkl. Rahmen + Rahmen je Seite, Türblatt und Schwenkbereich aus dem lichten Durchgang
 - [x] Möbel fixieren; Heizkörper als eigene Art (bleibt beim Anordnen stehen, nichts Hohes davor)
 - [x] Größe durch Ziehen als Option in den Einstellungen (standardmäßig aus)

@@ -10,6 +10,9 @@ Fahrplan und Auswertung: Doc „Raumplaner – Neues Design und Fahrplan“. Nac
 - [ ] Phase 1 – Umstieg: neues Design in die echte App (Raumkarten, Blatt mit Reitern Raum/Einrichten/Ansicht, schwebende Aktionen, Katalog mit Suche und freiem Platz, Hinweisliste), Datenumwandlung, Sync und Teilen beibehalten
 - [ ] Phase 2 – Möbel und Aufmaß: Höhe und Abstand zum Boden, Fronten (Türen, Schiebetüren, Schubladen, Klappen) mit Prüfung, Wandansicht, „Wand für Wand“, Vorschlag mit Fronten
 - [ ] Phase 3 – Das ganze Haus: Etagenübersicht, Räume zusammenheften (Wanddicke wählbar), Räume drehen, Türen zwischen Räumen koppeln, Gesamtfläche, gemeinsames Datenformat mit dem Elektroplaner
+- [ ] Phase 3b – Großes Update aus dem Prototyp (22.12.2026): Gesamtansicht als Startseite wie ein Grundriss (gemeinsame Wände, + an Außenwänden zum Anbauen, Zoom in den Raum und zurück), heller skandinavischer Look, Holzarten/Oberflächen (Eiche, Nussbaum, Weiß, Anthrazit), Böden (Parkett, Fliesen) und Wandfarben pro Wand
+- [ ] 3D-Ansicht (three.js erst bei Bedarf laden): Puppenhaus, Licht an/aus in der Übersicht, Tageszeit-Regler mit Sonne durch die Fenster und Schatten, Fokus auf einen Raum mit durchsichtigem Rest, Kameraflüge zwischen Räumen, Möbel antippen öffnet sie, Qualität Sparsam/Schön
+- [ ] Später 3D: mehr Holzarten und Böden, Lampen als Möbel, Etagen übereinander, Foto-Export
 - [ ] Phase 4 – Komfort: Gruppen und Sets, Mehrfachauswahl mit Ausrichten, Laufweg-Prüfung, Küchenzeilen-Assistent, Shop-Links, PDF mit Maßketten
 
 ## Als Nächstes

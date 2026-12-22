@@ -12,6 +12,7 @@ Fahrplan und Auswertung: Doc „Raumplaner – Neues Design und Fahrplan“. Nac
 - [ ] Phase 3 – Das ganze Haus: Etagenübersicht, Räume zusammenheften (Wanddicke wählbar), Räume drehen, Türen zwischen Räumen koppeln, Gesamtfläche, gemeinsames Datenformat mit dem Elektroplaner
 - [ ] Phase 3b – Großes Update aus dem Prototyp (22.12.2026): Gesamtansicht als Startseite wie ein Grundriss (gemeinsame Wände, + an Außenwänden zum Anbauen, Zoom in den Raum und zurück), heller skandinavischer Look, Holzarten/Oberflächen (Eiche, Nussbaum, Weiß, Anthrazit), Böden (Parkett, Fliesen) und Wandfarben pro Wand
 - [ ] 3D-Ansicht (three.js erst bei Bedarf laden): Puppenhaus, Licht an/aus in der Übersicht, Tageszeit-Regler mit Sonne durch die Fenster und Schatten, Fokus auf einen Raum mit durchsichtigem Rest, Kameraflüge zwischen Räumen, Möbel antippen öffnet sie, Qualität Sparsam/Schön
+- [ ] Räume verbinden statt anheften (Prototyp 22.12.2026): Anker-Raum, jeder Raum hängt an genau einem Raum (am liebsten über die gemeinsame Tür), Lage nur daraus berechnet; Wände in echter Dicke (11,5 innen / 30 außen geschätzt, „gemessen“ markierbar), Nischen in der Außenwand, Plus an Türen und freien Wandstücken erst bei „Aufmaß fertig“, weitere Berührungen nur geprüft („passt“, „Maß prüfen“, „überlappt“)
 - [ ] Später 3D: mehr Holzarten und Böden, Lampen als Möbel, Etagen übereinander, Foto-Export
 - [ ] Phase 4 – Komfort: Gruppen und Sets, Mehrfachauswahl mit Ausrichten, Laufweg-Prüfung, Küchenzeilen-Assistent, Shop-Links, PDF mit Maßketten
 
